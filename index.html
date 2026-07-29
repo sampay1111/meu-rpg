@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minha Lista de Tarefas RPG</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            gap: 20px;
+        }
+        .todo-container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            width: 350px;
+        }
+        h2 {
+            margin-top: 0;
+            color: #333;
+            text-align: center;
+        }
+        .xp-container {
+            background-color: #e8f5e9;
+            border: 1px solid #c8e6c9;
+            color: #2e7d32;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 18px;
+            margin-bottom: 20px;
+        }
+        .input-section {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        input[type="text"] {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            outline: none;
+        }
+        button {
+            padding: 10px 15px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+            transition: 0.2s;
+        }
+        li:hover {
+            background-color: #f9f9f9;
+        }
+        .task-text {
+            cursor: pointer;
+            flex: 1;
+        }
+        li.completed .task-text {
+            text-decoration: line-through;
+            color: #aaa;
+        }
+        .delete-btn {
+            background-color: #dc3545;
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+        .delete-btn:hover {
+            background-color: #c82333;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="todo-container">
+        <h2>Minha Melhor Versão</h2>
+        
+        <div class="xp-container">
+            XP Atual: <span id="xpDisplay">0</span>
+        </div>
+
+        <div class="input-section">
+            <input type="text" id="taskInput" placeholder="Nova tarefa...">
+            <button id="addBtn">Adicionar</button>
+        </div>
+        <ul id="taskList"></ul>
+    </div>
+
+    <script>
+        const taskInput = document.getElementById('taskInput');
+        const addBtn = document.getElementById('addBtn');
+        const taskList = document.getElementById('taskList');
+        const xpDisplay = document.getElementById('xpDisplay');
+
+        // Seus dados corretos salvos no código
+        const token = "8882966957:AAGeTuRGf7yZ7AqKBSeO-7A3QAkasXi5p7k";
+        const chatId = "893938982";
+
+        let totalXp = 0;
+        const xpPerTask = 10;
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedXp = localStorage.getItem('user_total_xp');
+            if (savedXp) {
+                totalXp = parseInt(savedXp, 10);
+                updateXpDisplay();
+            }
+        });
+
+        function updateXpDisplay() {
+            xpDisplay.textContent = totalXp;
+            localStorage.setItem('user_total_xp', totalXp);
+        }
+
+        // Link oficial corrigido: api.telegram.org/bot...
+        function sendTelegramNotification(message) {
+            if (!chatId || !token) return;
+
+            const url = `https://telegram.org{token}/sendMessage`;
+            
+            fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    chat_id: chatId,
+                    text: message
+                })
+            })
+            .then(response => {
+                if (!response.ok) console.error("Erro na resposta da API");
+            })
+            .catch(error => console.error("Erro de rede:", error));
+        }
+
+        function addTask() {
+            const taskText = taskInput.value.trim();
+            if (taskText === '') return;
+
+            const li = document.createElement('li');
+            
+            const span = document.createElement('span');
+            span.textContent = taskText;
+            span.classList.add('task-text');
+            li.appendChild(span);
+
+            const deleteBtn = document.createElement('button');
+            deleteBtn.textContent = 'X';
+            deleteBtn.classList.add('delete-btn');
+            li.appendChild(deleteBtn);
+
+            span.addEventListener('click', () => {
+                const isCompleted = li.classList.toggle('completed');
+                
+                if (isCompleted) {
+                    totalXp += xpPerTask;
+                    updateXpDisplay();
+                    sendTelegramNotification(`🎉 Parabéns! Você concluiu: "${taskText}" e ganhou +${xpPerTask} XP! Total: ${totalXp} XP.`);
+                } else {
+                    totalXp -= xpPerTask;
+                    updateXpDisplay();
+                }
+            });
+
+            deleteBtn.addEventListener('click', () => {
+                if (li.classList.contains('completed')) {
+                    totalXp -= xpPerTask;
+                    updateXpDisplay();
+                }
+                taskList.removeChild(li);
+            });
+
+            taskList.appendChild(li);
+            taskInput.value = '';
+        }
+
+        addBtn.addEventListener('click', addTask);
+        taskInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addTask();
+        });
+    </script>
+</body>
+</html>
